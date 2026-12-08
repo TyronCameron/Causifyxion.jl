@@ -18,7 +18,11 @@ export CausalVariable,
     causify, @causify, given,
     isexclusive, isexhaustive, isbasis,
     # degree,
-    replicate, Population, population
+    replicate, Population, population,
+    restore!, cutincoming!, cutoutgoing!, cutincoming, cutoutgoing,
+    isdseparated, dorule1, dorule2, dorule3, isbackdoor, isadmissible,
+    Formula, NotIdentifiableError, identify, transport, estimate,
+    mutualinformation, implications, consistency
     # Tally, tally, total, EmpiricalDistribution, distribution,
     # cdf, mass, pdf, logpdf, support, probs, insupport, quantile, copula
 
@@ -492,7 +496,11 @@ Base.:|(x::CausalVariable, y::CausalVariable{<:Union{Bool, Missing}}) = given(x,
 
 include("CausifyMacro.jl")
 include("Populations.jl")
-# include("Probabilities.jl")
+include("Surgery.jl")
+include("Separation.jl")
+include("Probabilities.jl")
+include("Identification.jl")
+include("Information.jl")
 
 end
 

@@ -1,5 +1,6 @@
 
 using Random
+using Causifyxion: Tally, tally, total, EmpiricalDistribution, distribution, mass, copula
 
 @testset "Probabilities" begin
 

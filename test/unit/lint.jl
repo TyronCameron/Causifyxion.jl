@@ -6,7 +6,7 @@ using JET: JET
 #─────────────────────────────────────────────────────────────────────────────#
 
 @testset "ExplicitImports" begin
-    test_explicit_imports(Causifyxion; all_qualified_accesses_are_public = (; ignore = (:RefValue, :promote_op)))
+    test_explicit_imports(Causifyxion; all_qualified_accesses_are_public = (; ignore = (:RefValue, :promote_op, :broadcastable)))
 end
 
 is_sumtypes_sentinel(report) = report isa JET.UndefVarErrorReport && report.var isa GlobalRef && report.var.name === :THIS_SHOULD_BE_UNREACHABLE

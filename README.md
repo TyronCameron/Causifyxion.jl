@@ -140,3 +140,42 @@ sum(outcomes) / length(outcomes) # ≈ 2/3
 ```
 
 This final conditioning operator uses rejection sampling and can give sparse information if the event upon which we condition is unlikely. 
+
+## Causal analysis: surgery, the do-calculus and data
+
+The DAG behind your variables can also be reasoned about directly. 
+
+Graph surgery cuts arrows in place, by swapping an imposter (an independent `replicate`) into the dependencies, and restores them afterwards. Cutting the arrows out of a variable needs a root, because a variable's effects are stored in the effects themselves. 
+
+```julia
+u = causify(Bernoulli(0.5))
+x = @causify rand() < (u ? 0.8 : 0.2)
+m = @causify rand() < (x ? 0.9 : 0.1)
+y = @causify rand() < (m ? (u ? 0.9 : 0.5) : (u ? 0.4 : 0.1))
+
+cutincoming(x) do       # the graph without arrows into x
+    simulate(10, x, y)
+end
+cutoutgoing(y, x) do    # the graph without arrows out of x, within y's dependencies
+    isdseparated(x, y)  # false: x ← u → y is still open
+end
+```
+
+On top of these sit `isdseparated`, the three rules of the do-calculus (`dorule1`, `dorule2`, `dorule3`), the back-door criterion (`isbackdoor`) and S-admissibility for transport (`isadmissible`).
+
+Name the variables you have data on, and every other variable is latent. `identify` then finds a formula for an effect (the ID algorithm), and `estimate` evaluates it on discrete data: 
+
+```julia
+formula = identify(y, x, (; x, m, y)) # Σ_{m} P(m | x) [Σ_{x} P(x) P(y | x, m)]
+
+xs, ms, ys = simulate(100_000, x, m, y)
+estimate(formula, (; x = xs, m = ms, y = ys), (y = true, x = true)) # ≈ 0.655, though u is never observed
+```
+
+`transport(y, x, observed, differs)` does the same for a target domain. It combines observations from the target with an experiment on `x` from a source domain, where `differs` lists the variables whose mechanisms differ between the two.
+
+Finally, the DAG can be checked against data. `implications` lists the conditional independencies that the DAG implies between observed variables. `consistency` tests each against data with its conditional mutual information. 
+
+```julia
+consistency((; u, x, m, y), (; u = us, x = xs, m = ms, y = ys)) # a small p-value contradicts the DAG
+```

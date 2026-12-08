@@ -207,4 +207,25 @@ using Dates
         @test isknown(pop)
     end
 
+    @testset "Surgery, the do-calculus and data" begin
+        u = causify(Bernoulli(0.5))
+        x = @causify rand() < (u ? 0.8 : 0.2)
+        m = @causify rand() < (x ? 0.9 : 0.1)
+        y = @causify rand() < (m ? (u ? 0.9 : 0.5) : (u ? 0.4 : 0.1))
+
+        xs, ys = cutincoming(x) do
+            simulate(10, x, y)
+        end
+        @test length(xs) == length(ys) == 10
+        @test !cutoutgoing(() -> isdseparated(x, y), y, x)
+
+        formula = identify(y, x, (; x, m, y))
+        @test string(formula) == "Σ_{m} P(m | x) [Σ_{x} P(x) P(y | x, m)]"
+        us, xs, ms, ys = simulate(100_000, u, x, m, y)
+        @test estimate(formula, (; x = xs, m = ms, y = ys), (y = true, x = true)) ≈ 0.655 atol = 0.015
+
+        results = consistency((; u, x, m, y), (; u = us, x = xs, m = ms, y = ys))
+        @test length(results) == 2
+    end
+
 end
