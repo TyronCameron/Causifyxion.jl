@@ -180,7 +180,7 @@ function _marginal(g::LatentProjection, P::Joint, keep::BitSet)
 end
 
 function _conditional(g::LatentProjection, P::Joint, i::Int)
-    given = BitSet(j for j in g.order[1:findfirst(==(i), g.order) - 1] if j in P.domain)
+    given = BitSet(j for j in Iterators.takewhile(!=(i), g.order) if j in P.domain)
     P.formula === nothing && return Probability([g.names[i]], _names(g, given), P.base.actions, P.base.target)
     joint = _marginal(g, P, union(given, i))
     return isempty(given) ? joint : Quotient(joint, _marginal(g, P, given))
